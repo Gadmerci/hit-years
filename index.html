@@ -1,0 +1,261 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Hit Years 2012–2026</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Unbounded:wght@500;700&family=Manrope:wght@400;500;600;700&display=swap">
+<style>
+/* Layout: player on the left (sticky), year dial + tracklist on the right; stacks on phones */
+:root {
+  --bg: #f5f6fb; --surface: #ffffff; --fg: #151a2e; --muted: #5d6480; --line: #dfe2ee;
+  --accent: #2546d8; --accent-ink: #ffffff; --accent-soft: #e5e9fc; --done: #1d8a5a;
+  --display: "Unbounded", "Arial Black", system-ui, sans-serif;
+  --body: "Manrope", "Segoe UI", system-ui, sans-serif;
+  color-scheme: light;
+}
+@media (prefers-color-scheme: dark) {
+  :root { --bg: #0f1220; --surface: #181c2e; --fg: #eceefa; --muted: #9aa1bf; --line: #2a3048;
+    --accent: #8197ff; --accent-ink: #0f1220; --accent-soft: #232a4a; --done: #4fd49a; color-scheme: dark; }
+}
+* { box-sizing: border-box; }
+[hidden] { display: none !important; }
+html, body { margin: 0; }
+body {
+  background: var(--bg); color: var(--fg); font-family: var(--body); font-size: 15px; line-height: 1.5;
+  padding-left: max(16px, env(safe-area-inset-left, 0px));
+  padding-right: max(16px, env(safe-area-inset-right, 0px));
+  padding-block: 24px 48px;
+}
+.wrap { max-width: 1180px; margin: 0 auto; display: grid; gap: 20px; }
+header { display: grid; gap: 4px; }
+h1 { font-family: var(--display); font-weight: 700; font-size: clamp(1.6rem, 4.5vw, 2.4rem); letter-spacing: -0.02em; margin: 0; text-wrap: balance; }
+h1 span { color: var(--accent); }
+.sub { color: var(--muted); margin: 0; max-width: 64ch; }
+
+.layout { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.15fr); gap: 28px; align-items: start; }
+.player { position: sticky; top: 16px; display: grid; gap: 14px; background: var(--surface); border: 1px solid var(--line); border-radius: 16px; padding: 14px; }
+.screen { position: relative; width: 100%; max-width: 100%; aspect-ratio: 16 / 9; border-radius: 10px; overflow: hidden; background: #000; }
+.screen > div, .screen iframe { position: absolute; inset: 0; width: 100%; height: 100%; border: 0; }
+.idle { position: absolute; inset: 0; display: grid; place-items: center; color: #cfd5f5; font-weight: 600; text-align: center; padding: 16px; }
+.now { display: grid; gap: 2px; min-width: 0; }
+.now .label { font-size: 0.72rem; letter-spacing: 0.08em; text-transform: uppercase; color: var(--accent); font-weight: 700; }
+.now .t { font-family: var(--display); font-size: 1.1rem; font-weight: 500; overflow-wrap: anywhere; }
+.now .a { color: var(--muted); overflow-wrap: anywhere; }
+.controls { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+.ctl { font: inherit; font-weight: 700; border: 1px solid var(--line); background: var(--surface); color: var(--fg); border-radius: 999px; padding: 9px 14px; cursor: pointer; display: inline-flex; align-items: center; gap: 6px; }
+.ctl:hover { border-color: var(--accent); }
+.ctl.big { background: var(--accent); color: var(--accent-ink); border-color: var(--accent); min-width: 96px; justify-content: center; }
+.ctl[aria-pressed="true"] { background: var(--accent-soft); border-color: var(--accent); color: var(--accent); }
+.msg { margin: 0; font-size: 0.88rem; color: var(--muted); min-height: 1.3em; }
+
+.side { display: grid; gap: 14px; min-width: 0; }
+.dial { display: flex; gap: 6px; overflow-x: auto; padding-bottom: 6px; scrollbar-width: thin; }
+.dial button { flex: 0 0 auto; font-family: var(--display); font-weight: 500; font-size: 0.9rem; padding: 9px 13px; border-radius: 10px; border: 1px solid var(--line); background: var(--surface); color: var(--fg); cursor: pointer; font-variant-numeric: tabular-nums; }
+.dial button:hover { border-color: var(--accent); }
+.dial button[aria-pressed="true"] { background: var(--accent); color: var(--accent-ink); border-color: var(--accent); }
+button:focus-visible, input:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.search { font: inherit; width: 100%; padding: 10px 14px; border-radius: 10px; border: 1px solid var(--line); background: var(--surface); color: var(--fg); }
+.yearhead { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 8px; }
+.yearhead h2 { font-family: var(--display); font-size: 1.25rem; margin: 0; }
+.count { color: var(--muted); font-size: 0.9rem; }
+.note { margin: 0; padding: 10px 14px; border-radius: 10px; background: var(--accent-soft); font-size: 0.9rem; }
+
+ol.tracks { list-style: none; margin: 0; padding: 0; }
+.track { width: 100%; font: inherit; color: inherit; text-align: left; background: none; border: 0; border-bottom: 1px solid var(--line);
+  display: grid; grid-template-columns: 2rem 56px minmax(0, 1fr); gap: 12px; align-items: center; padding: 8px 6px; cursor: pointer; border-radius: 10px; }
+.track:hover { background: var(--accent-soft); }
+.track.current { background: var(--accent-soft); box-shadow: inset 3px 0 0 var(--accent); }
+.num { font-family: var(--display); font-size: 0.8rem; color: var(--muted); text-align: right; font-variant-numeric: tabular-nums; }
+.track.played .num { color: var(--done); }
+.thumb { width: 56px; height: 42px; border-radius: 6px; object-fit: cover; background: var(--line); }
+.meta { min-width: 0; }
+.title { font-weight: 700; overflow-wrap: anywhere; }
+.artist { color: var(--muted); font-size: 0.88rem; overflow-wrap: anywhere; }
+.yr { font-size: 0.72rem; letter-spacing: 0.06em; color: var(--accent); font-weight: 700; margin-right: 6px; }
+.empty { color: var(--muted); padding: 20px 6px; }
+
+@media (max-width: 860px) {
+  .layout { grid-template-columns: minmax(0, 1fr); }
+  .player { position: sticky; top: 0; border-radius: 0 0 14px 14px; margin-inline: -4px; z-index: 5; padding: 10px; gap: 8px; }
+  .now .t { font-size: 1rem; }
+}
+@media (max-width: 860px) and (max-height: 760px) {
+  .player { position: static; }
+}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <h1>Hit Years <span>2012–2026</span></h1>
+    <p class="sub">20 big songs from each year, played right here. Tap any song to start it. When it ends, the next one plays.</p>
+  </header>
+
+  <div class="layout">
+    <section class="player" aria-label="Player">
+      <div class="screen">
+        <div id="yt"></div>
+        <div class="idle" id="idle">Tap a song to start playing</div>
+      </div>
+      <div class="now">
+        <span class="label" id="nowLabel">Ready</span>
+        <span class="t" id="nowTitle">Pick a year and a song</span>
+        <span class="a" id="nowArtist">Or press Play to start from the top</span>
+      </div>
+      <div class="controls">
+        <button class="ctl" id="prev" type="button" aria-label="Previous song">⏮ Prev</button>
+        <button class="ctl big" id="toggle" type="button">▶ Play</button>
+        <button class="ctl" id="next" type="button" aria-label="Next song">Next ⏭</button>
+        <button class="ctl" id="shuffle" type="button" aria-pressed="false">🔀 Shuffle</button>
+      </div>
+      <p class="msg" id="msg" aria-live="polite"></p>
+    </section>
+
+    <section class="side">
+      <nav class="dial" id="dial" aria-label="Choose a year"></nav>
+      <input class="search" id="search" type="search" placeholder="Search every year for a song or artist" aria-label="Search songs">
+      <div class="yearhead">
+        <h2 id="heading">2012</h2>
+        <span class="count" id="count"></span>
+      </div>
+      <p class="note" id="note" hidden></p>
+      <ol class="tracks" id="tracks"></ol>
+    </section>
+  </div>
+</div>
+
+<script>
+const DATA = {"2012": ["Somebody That I Used to Know|Gotye ft. Kimbra", "Call Me Maybe|Carly Rae Jepsen", "We Are Young|fun. ft. Janelle Monáe", "Payphone|Maroon 5 ft. Wiz Khalifa", "Gangnam Style|PSY", "Lights|Ellie Goulding", "Glad You Came|The Wanted", "Stronger (What Doesn't Kill You)|Kelly Clarkson", "We Found Love|Rihanna ft. Calvin Harris", "Starships|Nicki Minaj", "What Makes You Beautiful|One Direction", "Wide Awake|Katy Perry", "Set Fire to the Rain|Adele", "Wild Ones|Flo Rida ft. Sia", "Some Nights|fun.", "Whistle|Flo Rida", "Titanium|David Guetta ft. Sia", "Locked Out of Heaven|Bruno Mars", "Diamonds|Rihanna", "Boyfriend|Justin Bieber"], "2013": ["Thrift Shop|Macklemore & Ryan Lewis ft. Wanz", "Blurred Lines|Robin Thicke ft. T.I. & Pharrell", "Radioactive|Imagine Dragons", "Harlem Shake|Baauer", "Can't Hold Us|Macklemore & Ryan Lewis", "Mirrors|Justin Timberlake", "Just Give Me a Reason|P!nk ft. Nate Ruess", "When I Was Your Man|Bruno Mars", "Cruise|Florida Georgia Line ft. Nelly", "Roar|Katy Perry", "Royals|Lorde", "Get Lucky|Daft Punk ft. Pharrell", "Wrecking Ball|Miley Cyrus", "Wake Me Up|Avicii", "Counting Stars|OneRepublic", "Stay|Rihanna ft. Mikky Ekko", "Treasure|Bruno Mars", "Timber|Pitbull ft. Kesha", "Holy Grail|Jay-Z ft. Justin Timberlake", "The Fox|Ylvis"], "2014": ["Happy|Pharrell Williams", "Dark Horse|Katy Perry ft. Juicy J", "All of Me|John Legend", "Fancy|Iggy Azalea ft. Charli XCX", "Talk Dirty|Jason Derulo ft. 2 Chainz", "Rude|MAGIC!", "All About That Bass|Meghan Trainor", "Problem|Ariana Grande ft. Iggy Azalea", "Stay With Me|Sam Smith", "Shake It Off|Taylor Swift", "Let It Go|Idina Menzel", "Turn Down for What|DJ Snake & Lil Jon", "Am I Wrong|Nico & Vinz", "Chandelier|Sia", "Latch|Disclosure ft. Sam Smith", "Summer|Calvin Harris", "Say Something|A Great Big World & Christina Aguilera", "Anaconda|Nicki Minaj", "Habits (Stay High)|Tove Lo", "Blank Space|Taylor Swift"], "2015": ["Uptown Funk|Mark Ronson ft. Bruno Mars", "Thinking Out Loud|Ed Sheeran", "See You Again|Wiz Khalifa ft. Charlie Puth", "Trap Queen|Fetty Wap", "Sugar|Maroon 5", "Shut Up and Dance|Walk the Moon", "Watch Me (Whip/Nae Nae)|Silentó", "Can't Feel My Face|The Weeknd", "The Hills|The Weeknd", "Earned It|The Weeknd", "Cheerleader|OMI", "Lean On|Major Lazer & DJ Snake ft. MØ", "Love Me Like You Do|Ellie Goulding", "Take Me to Church|Hozier", "Bad Blood|Taylor Swift ft. Kendrick Lamar", "Hotline Bling|Drake", "Fight Song|Rachel Platten", "Hello|Adele", "What Do You Mean?|Justin Bieber", "Want to Want Me|Jason Derulo"], "2016": ["Love Yourself|Justin Bieber", "Sorry|Justin Bieber", "One Dance|Drake ft. Wizkid & Kyla", "Work|Rihanna ft. Drake", "Stressed Out|twenty one pilots", "Panda|Desiigner", "Don't Let Me Down|The Chainsmokers ft. Daya", "Can't Stop the Feeling!|Justin Timberlake", "Closer|The Chainsmokers ft. Halsey", "Cheap Thrills|Sia ft. Sean Paul", "7 Years|Lukas Graham", "Heathens|twenty one pilots", "Treat You Better|Shawn Mendes", "Black Beatles|Rae Sremmurd ft. Gucci Mane", "Starboy|The Weeknd ft. Daft Punk", "Cake by the Ocean|DNCE", "Pillowtalk|Zayn", "Needed Me|Rihanna", "Dangerous Woman|Ariana Grande", "Formation|Beyoncé"], "2017": ["Shape of You|Ed Sheeran", "Despacito|Luis Fonsi & Daddy Yankee ft. Justin Bieber", "That's What I Like|Bruno Mars", "HUMBLE.|Kendrick Lamar", "Something Just Like This|The Chainsmokers & Coldplay", "Bad and Boujee|Migos ft. Lil Uzi Vert", "Body Like a Back Road|Sam Hunt", "Believer|Imagine Dragons", "Congratulations|Post Malone ft. Quavo", "Say You Won't Let Go|James Arthur", "I'm the One|DJ Khaled ft. Justin Bieber, Quavo, Chance the Rapper & Lil Wayne", "XO Tour Llif3|Lil Uzi Vert", "Mask Off|Future", "Unforgettable|French Montana ft. Swae Lee", "Rockstar|Post Malone ft. 21 Savage", "Look What You Made Me Do|Taylor Swift", "Bodak Yellow|Cardi B", "Thunder|Imagine Dragons", "Perfect|Ed Sheeran", "Havana|Camila Cabello ft. Young Thug"], "2018": ["God's Plan|Drake", "Perfect|Ed Sheeran", "Meant to Be|Bebe Rexha & Florida Georgia Line", "Havana|Camila Cabello", "Psycho|Post Malone ft. Ty Dolla $ign", "I Like It|Cardi B, Bad Bunny & J Balvin", "The Middle|Zedd, Maren Morris & Grey", "In My Feelings|Drake", "Nice for What|Drake", "Girls Like You|Maroon 5 ft. Cardi B", "Lucid Dreams|Juice WRLD", "Better Now|Post Malone", "This Is America|Childish Gambino", "SICKO MODE|Travis Scott", "New Rules|Dua Lipa", "Boo'd Up|Ella Mai", "Happier|Marshmello & Bastille", "Youngblood|5 Seconds of Summer", "Shallow|Lady Gaga & Bradley Cooper", "thank u, next|Ariana Grande"], "2019": ["Old Town Road|Lil Nas X ft. Billy Ray Cyrus", "Sunflower|Post Malone & Swae Lee", "Without Me|Halsey", "bad guy|Billie Eilish", "Wow.|Post Malone", "7 rings|Ariana Grande", "Talk|Khalid", "Sucker|Jonas Brothers", "Señorita|Shawn Mendes & Camila Cabello", "Truth Hurts|Lizzo", "Someone You Loved|Lewis Capaldi", "Dancing with a Stranger|Sam Smith & Normani", "Shallow|Lady Gaga & Bradley Cooper", "Panini|Lil Nas X", "Circles|Post Malone", "Memories|Maroon 5", "Dance Monkey|Tones and I", "Ransom|Lil Tecca", "Happier|Marshmello & Bastille", "Lover|Taylor Swift"], "2020": ["Blinding Lights|The Weeknd", "Circles|Post Malone", "The Box|Roddy Ricch", "Don't Start Now|Dua Lipa", "Rockstar|DaBaby ft. Roddy Ricch", "Adore You|Harry Styles", "Life Is Good|Future ft. Drake", "Memories|Maroon 5", "The Bones|Maren Morris", "Say So|Doja Cat", "Savage (Remix)|Megan Thee Stallion ft. Beyoncé", "WAP|Cardi B ft. Megan Thee Stallion", "Watermelon Sugar|Harry Styles", "Roses (Imanbek Remix)|SAINt JHN", "Dynamite|BTS", "Mood|24kGoldn ft. iann dior", "Savage Love|Jawsh 685 & Jason Derulo", "Before You Go|Lewis Capaldi", "Toosie Slide|Drake", "Dance Monkey|Tones and I"], "2021": ["Levitating|Dua Lipa", "Save Your Tears|The Weeknd & Ariana Grande", "Blinding Lights|The Weeknd", "Mood|24kGoldn ft. iann dior", "good 4 u|Olivia Rodrigo", "Kiss Me More|Doja Cat ft. SZA", "Leave the Door Open|Silk Sonic", "drivers license|Olivia Rodrigo", "MONTERO (Call Me by Your Name)|Lil Nas X", "Peaches|Justin Bieber ft. Daniel Caesar & Giveon", "Butter|BTS", "Stay|The Kid LAROI & Justin Bieber", "Heat Waves|Glass Animals", "Industry Baby|Lil Nas X & Jack Harlow", "Bad Habits|Ed Sheeran", "Astronaut in the Ocean|Masked Wolf", "deja vu|Olivia Rodrigo", "Easy on Me|Adele", "Fancy Like|Walker Hayes", "Beggin'|Måneskin"], "2022": ["Heat Waves|Glass Animals", "As It Was|Harry Styles", "Stay|The Kid LAROI & Justin Bieber", "Easy on Me|Adele", "Shivers|Ed Sheeran", "First Class|Jack Harlow", "Bad Habit|Steve Lacy", "Running Up That Hill|Kate Bush", "About Damn Time|Lizzo", "Wait for U|Future ft. Drake & Tems", "Me Porto Bonito|Bad Bunny & Chencho Corleone", "Tití Me Preguntó|Bad Bunny", "Anti-Hero|Taylor Swift", "Unholy|Sam Smith & Kim Petras", "BREAK MY SOUL|Beyoncé", "Late Night Talking|Harry Styles", "We Don't Talk About Bruno|Encanto cast", "Enemy|Imagine Dragons & JID", "Cold Heart (PNAU Remix)|Elton John & Dua Lipa", "Super Gremlin|Kodak Black"], "2023": ["Last Night|Morgan Wallen", "Flowers|Miley Cyrus", "Kill Bill|SZA", "Anti-Hero|Taylor Swift", "Creepin'|Metro Boomin, The Weeknd & 21 Savage", "Calm Down|Rema & Selena Gomez", "Die for You|The Weeknd & Ariana Grande", "Fast Car|Luke Combs", "Snooze|SZA", "I'm Good (Blue)|David Guetta & Bebe Rexha", "Ella Baila Sola|Eslabon Armado & Peso Pluma", "Cruel Summer|Taylor Swift", "vampire|Olivia Rodrigo", "Paint the Town Red|Doja Cat", "Rich Men North of Richmond|Oliver Anthony", "Sprinter|Dave & Central Cee", "What Was I Made For?|Billie Eilish", "Boy's a Liar Pt. 2|PinkPantheress & Ice Spice", "Seven|Jung Kook ft. Latto", "Tattoo|Loreen"], "2024": ["Lose Control|Teddy Swims", "A Bar Song (Tipsy)|Shaboozey", "Beautiful Things|Benson Boone", "I Had Some Help|Post Malone ft. Morgan Wallen", "Lovin on Me|Jack Harlow", "Not Like Us|Kendrick Lamar", "Espresso|Sabrina Carpenter", "Please Please Please|Sabrina Carpenter", "Too Sweet|Hozier", "BIRDS OF A FEATHER|Billie Eilish", "Million Dollar Baby|Tommy Richman", "Good Luck, Babe!|Chappell Roan", "Texas Hold 'Em|Beyoncé", "Fortnight|Taylor Swift ft. Post Malone", "Stick Season|Noah Kahan", "Like That|Future, Metro Boomin & Kendrick Lamar", "Houdini|Dua Lipa", "Taste|Sabrina Carpenter", "APT.|ROSÉ & Bruno Mars", "Die with a Smile|Lady Gaga & Bruno Mars"], "2025": ["Die with a Smile|Lady Gaga & Bruno Mars", "APT.|ROSÉ & Bruno Mars", "luther|Kendrick Lamar & SZA", "BIRDS OF A FEATHER|Billie Eilish", "Ordinary|Alex Warren", "Golden|HUNTR/X (KPop Demon Hunters)", "Manchild|Sabrina Carpenter", "Pink Pony Club|Chappell Roan", "Abracadabra|Lady Gaga", "Anxiety|Doechii", "Messy|Lola Young", "Just Keep Watching|Tate McRae", "Sapphire|Ed Sheeran", "Soda Pop|Saja Boys (KPop Demon Hunters)", "DtMF|Bad Bunny", "Sports Car|Tate McRae", "What I Want|Morgan Wallen ft. Tate McRae", "back to friends|sombr", "Love Me Not|Ravyn Lenae", "The Fate of Ophelia|Taylor Swift"], "2026": ["The Fate of Ophelia|Taylor Swift", "Opalite|Taylor Swift", "Golden|HUNTR/X (KPop Demon Hunters)", "Choosin' Texas|Ella Langley", "Man I Need|Olivia Dean", "So Easy (To Fall in Love)|Olivia Dean", "DtMF|Bad Bunny", "BAILE INoLVIDABLE|Bad Bunny", "Dracula|Tame Impala", "Mutt|Leon Thomas"]};
+const VIDS = {"Somebody That I Used to Know|Gotye ft. Kimbra": ["8UVNT4wvIGY", "jYlyFIRGaIE", "t_dLoOXy8PA"], "Call Me Maybe|Carly Rae Jepsen": ["fWNaR-rxAic", "vRiYhx5T3WE", "J80uHQ87N1E"], "We Are Young|fun. ft. Janelle Monáe": ["Sv6dMFF_yts", "s71olxc-Hs8", "FQLGhPHzxjc"], "Payphone|Maroon 5 ft. Wiz Khalifa": ["KRaWnd3LJfs", "bbdsIR4UHDg", "5FlQSQuv_mg"], "Gangnam Style|PSY": ["9bZkp7q19f0", "SW_iujvUAzQ", "iSF26HsmeRI"], "Lights|Ellie Goulding": ["0NKUpo_xKyQ", "YW8f48XbvIA", "yafQVAlzj40"], "Glad You Came|The Wanted": ["2ggzxInyzVE", "I5GjALNHzPQ", "02KkxftGSgI"], "Stronger (What Doesn't Kill You)|Kelly Clarkson": ["Xn676-fLq7I", "RjZzySx7TmM", "ixTgZDM1kgU"], "We Found Love|Rihanna ft. Calvin Harris": ["tg00YEETFzg", "QrJosGJj7w0", "ueum9T9CP8M"], "Starships|Nicki Minaj": ["SeIJmciN8mo", "s_x76GztTQE", "MGblJggENS4"], "What Makes You Beautiful|One Direction": ["QJO3ROT-A4E", "mfavkCY52MI", "Qcj7C2hOzYE"], "Wide Awake|Katy Perry": ["k0BWlvnBmIE", "PtjSWdpY5pU", "FhLmxSK0DLA"], "Set Fire to the Rain|Adele": ["WjqYTpE6Qdg", "qOagQWjKpyM", "1twUUM0KxDg"], "Wild Ones|Flo Rida ft. Sia": ["bpOR_HuHRNs", "CiBmcoyCxyo", "vlbDaOYd0y8"], "Some Nights|fun.": ["qQkBeOisNM0", "BPPwdDGAhaE", "7bEZ65DEo54"], "Whistle|Flo Rida": ["cSnkWzZ7ZAA", "Y9jqh3ihgi8", "P5bcfHtupqc"], "Titanium|David Guetta ft. Sia": ["JRfuAukYTKg", "Xn_kp8OZtc8", "gRw_6NTbPSo"], "Locked Out of Heaven|Bruno Mars": ["e-fA-gBCkj0", "OK_b2-w0u60", "Bgn_Um3U91E"], "Diamonds|Rihanna": ["lWA2pjMjpBs", "0-p5EbAsxUM", "SZGgjpjnzOs"], "Boyfriend|Justin Bieber": ["4GuqB1BQVr4", "QYZCmmNIht8", "xYoxBQ03wUQ"], "Thrift Shop|Macklemore & Ryan Lewis ft. Wanz": ["QK8mJJJvaes", "2LjZbRpW2Eo", "r9YlgKIAAR0"], "Blurred Lines|Robin Thicke ft. T.I. & Pharrell": ["zwT6DZCQi9k", "yyDUC1LUXSU", "zDh2huidGHE"], "Radioactive|Imagine Dragons": ["ktvTqknDobU", "w3viBe2Q0P8", "vJao1u2uBqY"], "Harlem Shake|Baauer": ["qV0LHCHf-pE", "4hpEnLtqUDg", "vuuLm78eTqA"], "Can't Hold Us|Macklemore & Ryan Lewis": ["2zNSgSzhBfM", "dbevJM-2lcY", "qWMNO8gq_cg"], "Mirrors|Justin Timberlake": ["uuZE_IRwLNI", "ZFlpVBFSEis", "NC_faqdxQHo"], "Just Give Me a Reason|P!nk ft. Nate Ruess": ["OpQFFLBMEPI", "D1CpWYU3DvA", "b5QYgLHL7qU"], "When I Was Your Man|Bruno Mars": ["ekzHIouo8Q4", "EAZYEOBOlJI", "kON9fn01rUQ"], "Cruise|Florida Georgia Line ft. Nelly": ["bmZ9xRO7M9M", "3m2n8uIb1IM", "lq_6FMT8xoI"], "Roar|Katy Perry": ["CevxZvSJLk8", "irv4SGSjzIU", "mwL1cohnHNE"], "Royals|Lorde": ["nlcIKh6sBtc", "p-CdRBIOx9Y", "LFasFq4GJYM"], "Get Lucky|Daft Punk ft. Pharrell": ["CCHdMIEGaaM", "5NV6Rdv1a3I", "5glDAaCaazc"], "Wrecking Ball|Miley Cyrus": ["My2FRPA3Gf8", "S4oQWgTfCFA", "Z2_OJWthxbA"], "Wake Me Up|Avicii": ["IcrbM1l_BoI", "5y_KJAg8bHI", "SsYXnH9lzCY"], "Counting Stars|OneRepublic": ["hT_nvWreIhg", "mgT0N3tMP74", "yY3wc58yo2A"], "Stay|Rihanna ft. Mikky Ekko": ["JF8BRvqGCNs", "_bXqoIzH0N8", "YU3-aqyj2a4"], "Treasure|Bruno Mars": ["nPvuNsRccVw", "-XcaZn-lKFo", "zzxPP4SZiRw"], "Timber|Pitbull ft. Kesha": ["hHUbLv4ThOo", "Lq_1cfgUxO8", "zHESy8XsJPs"], "Holy Grail|Jay-Z ft. Justin Timberlake": ["4kc5_pfNHGk", "Q9RXaNBq6RU", "e9aY5G9JcB4"], "The Fox|Ylvis": ["jofNR_WkoCE", "BRAWVIX7mv0", "yX0W01SySvA"], "Happy|Pharrell Williams": ["ZbZSe6N_BXs", "jv-pYB0Qw9A", "KmAbeMvjBmk"], "Dark Horse|Katy Perry ft. Juicy J": ["0KSOMA3QBU0", "rcFYOgwdMT0", "xtoHuHgS9_o"], "All of Me|John Legend": ["450p7goxZqg", "QfgJQUiQFes", "jYV1dRYitFU"], "Fancy|Iggy Azalea ft. Charli XCX": ["O-zpOMYRi0w", "H6FfQyvnBuk", "K-RuoN5yl_E"], "Talk Dirty|Jason Derulo ft. 2 Chainz": ["RbtPXFlZlHg", "vYt87CNb4Og", "NGLxoKOvzu4"], "Rude|MAGIC!": ["PIh2xe4jnpk", "AUnLniHkiCM", "NoEMIVx4J78"], "All About That Bass|Meghan Trainor": ["7PCkvCPvDXk", "M6w_4k62uHc", "2GLiaZkPUII"], "Problem|Ariana Grande ft. Iggy Azalea": ["iS1g8G_njx8", "3Pt94HFnHk0", "SoJ8s90NLc4"], "Stay With Me|Sam Smith": ["pB-5XG-DbAA", "-hJgdaAO28Q", "sOQM3V70bnU"], "Shake It Off|Taylor Swift": ["nfWlot6h_JM", "Z4A9ZZo_rAE", "w9uTc7_FB_0"], "Let It Go|Idina Menzel": ["YVVTZgwYwVo", "0QVJZ_LVDIw", "OWdWUzH6vEA"], "Turn Down for What|DJ Snake & Lil Jon": ["HMUDVMiITOU", "9U1VuzkvJYc", "QFy0hQ3lY-w"], "Am I Wrong|Nico & Vinz": ["bg1sT4ILG0w", "cd-Y-VLaSC4", "3oUPGbRazaA"], "Chandelier|Sia": ["2vjPBrBU-TM", "9bKkogQlWPw", "iTjho6AiFE0"], "Latch|Disclosure ft. Sam Smith": ["93ASUImTedo", "YT5Kk9YX7ks", "HfCFV5kIZi8"], "Summer|Calvin Harris": ["ebXbLfLACGM", "ZaAyTrhjK28", "McEoTIqoRKk"], "Say Something|A Great Big World & Christina Aguilera": ["-2U0Ivkn2Ds", "tV3uXVBydcI", "ivU08GLD_1s"], "Anaconda|Nicki Minaj": ["LDZX4ooRsWs", "17O3lL1aUrg", "bMoNH-WuxH0"], "Habits (Stay High)|Tove Lo": ["oh2LWWORoiM", "-q8lB1CPwyc", "SYM-RJwSGQ8"], "Blank Space|Taylor Swift": ["e-ORhEE9VVg", "PqlwecUBrYs", "gir8BEqAutk"], "Uptown Funk|Mark Ronson ft. Bruno Mars": ["OPf0YbXqDm0", "W8FUmkw3a4U", "fY6tAXPihw4"], "Thinking Out Loud|Ed Sheeran": ["lp-EO5I60KA", "qepZ2A0SJ64", "OsRwcU03guM"], "See You Again|Wiz Khalifa ft. Charlie Puth": ["RgKAFK5djSk", "4bSq9oko5_k", "NDEWXnMRq3c"], "Trap Queen|Fetty Wap": ["i_kF4zLNKio", "vVWTtfVZ30I", "-JryD7YPNI8"], "Sugar|Maroon 5": ["09R8_2nJtjg", "Y-pEoGvuWKk", "N1BcpzPGlYQ"], "Shut Up and Dance|Walk the Moon": ["6JCLY0Rlx6Q", "X8HUhFSLnl0", "m72HotWN4i4"], "Watch Me (Whip/Nae Nae)|Silentó": ["vjW8wmF5VWc", "tvslRfBWLLo", "bMZAuhadz2Y"], "Can't Feel My Face|The Weeknd": ["KEI4qSrkPAs", "QC2FoaT7Yb8", "dqt8Z1k0oWQ"], "The Hills|The Weeknd": ["yzTuBuRdAyA", "zxdSHfZFKkY", "NZXb_N4mCL0"], "Earned It|The Weeknd": ["waU75jdUnYw", "L0YmZF8jxik", "xe_iCkFsQKE"], "Cheerleader|OMI": ["jGflUbPQfW8", "I3JZEXEKzm0", "rXF9ziZ3AU4"], "Lean On|Major Lazer & DJ Snake ft. MØ": ["YqeW9_5kURI", "rn9AQoI7mYU", "xXIhxNYiWLI"], "Love Me Like You Do|Ellie Goulding": ["AJtDXIazrMo", "uWoYIOcOpwU", "xLT5wzJ0Crw"], "Take Me to Church|Hozier": ["PVjiKRfKpPI", "SND2LY0s8FE", "1nnRC6jDOCI"], "Bad Blood|Taylor Swift ft. Kendrick Lamar": ["QcIy9NiNbmo", "6bv43uzRDQ8", "6GiQIh8CfTE"], "Hotline Bling|Drake": ["uxpDa-c-4Mc", "LxxnSDmGUc4", "zt6aRKpf9T4"], "Fight Song|Rachel Platten": ["xo1VInw-SKc", "XbxNtPiCBK8", "EVV3WFJb56c"], "Hello|Adele": ["YQHsXMglC9A", "8fIUkINS1uo", "3t969cfCn7Q"], "What Do You Mean?|Justin Bieber": ["DK_0jXPuIr0", "4nzr03o7AHo", "NywWB67Z7zQ"], "Want to Want Me|Jason Derulo": ["rClUOdS5Zyw", "fcerkYs6z4g", "X_mxDuaOOjI"], "Love Yourself|Justin Bieber": ["oyEuk8j8imI", "eu6bAOVuxss", "pb4hWWMlFYg"], "Sorry|Justin Bieber": ["fRh_vgS2dFE", "8ELbX5CMomE", "BerNfXSuvJ0"], "One Dance|Drake ft. Wizkid & Kyla": ["ki0Ocze98U8", "kU56R-1KFLc", "mym4sKoAnKs"], "Work|Rihanna ft. Drake": ["HL1UzIK-flA", "xizkel_Jrdo", "rf2lWKoZ_SM"], "Stressed Out|twenty one pilots": ["pXRviuL6vMY", "JRqRVAUlA4E", "XZe_pV2rXuk"], "Panda|Desiigner": ["E5ONTXHS2mM", "4NJlUribp3c", "OLOnCNKUzWU"], "Don't Let Me Down|The Chainsmokers ft. Daya": ["Io0fBr1XBUA", "sY8aL17tusg", "qMH0Xglh7GA"], "Can't Stop the Feeling!|Justin Timberlake": ["ru0K8uYEZWw", "0Ui-QzihJGo", "oWgTqLCLE8k"], "Closer|The Chainsmokers ft. Halsey": ["0zGcUoRlhmw", "PT2_F-1esPk", "25ROFXjoaAU"], "Cheap Thrills|Sia ft. Sean Paul": ["nYh-n7EOtMA", "mY9fNwGE7YA", "31crA53Dgu0"], "7 Years|Lukas Graham": ["LHCob76kigA", "kqFLQG484pg", "Q0bnAmfGQC8"], "Heathens|twenty one pilots": ["UprcpdwuwCg", "aip90VTUiGM", "zq2pagG8_ok"], "Treat You Better|Shawn Mendes": ["lY2yjAdbvdQ", "Pe8W7XgPTo0", "0xgaqhe5QiM"], "Black Beatles|Rae Sremmurd ft. Gucci Mane": ["b8m9zhNAgKs", "SnAXLvAQdoU", "EUOeKeQ5Rrw"], "Starboy|The Weeknd ft. Daft Punk": ["Rif-RTvmmss", "34Na4j8AVgA", "xizN47Box_Y"], "Cake by the Ocean|DNCE": ["vWaRiD5ym74", "dhWF6QqXdZA", "PAzH-YAlFYc"], "Pillowtalk|Zayn": ["C_3d6GntKbk", "YCiXg0wg6eY", "H5-qGFO138E"], "Needed Me|Rihanna": ["wfN4PVaOU5Q", "Ni06ODnrEsk", "2w0bMjDbkuM"], "Dangerous Woman|Ariana Grande": ["9WbCfHutDSE", "WBMx99g8R9Y", "TFrMDGfW_Sg"], "Formation|Beyoncé": ["WDZJPJV__bQ", "IVeGcGitDBM", "oNJ725PPXr4"], "Shape of You|Ed Sheeran": ["JGwWNGJdvx8", "liTfD88dbCo", "erd3fTm-2t8"], "Despacito|Luis Fonsi & Daddy Yankee ft. Justin Bieber": ["TfkP5ubz1z4", "dr_GAJZviR0", "7YJCp6J9H8E"], "That's What I Like|Bruno Mars": ["PMivT7MJ41M", "byO2xBvWXXI", "OMRhatk0aZg"], "HUMBLE.|Kendrick Lamar": ["tvTRZJ-4EyI", "qP7E_MhQQr0", "ZZxHN6hpoeQ"], "Something Just Like This|The Chainsmokers & Coldplay": ["FM7MFYoylVs", "fZUfdnmtg4Y", "4u6bWs-ZG0o"], "Bad and Boujee|Migos ft. Lil Uzi Vert": ["S-sJp1FfG7Q", "Gun8dMQblBg", "LVOS_lzgEpQ"], "Body Like a Back Road|Sam Hunt": ["Mdh2p03cRfw", "NVWaCanAo5A", "Fx-EfjsRcBk"], "Believer|Imagine Dragons": ["7wtfhZwyrcc", "W0DM5lcj6mw", "o0LydWpBQts"], "Congratulations|Post Malone ft. Quavo": ["SC4xMk98Pdc", "spmy8GRFSbg", "LjpGilXJOuY"], "Say You Won't Let Go|James Arthur": ["0yW7w8F2TVA", "8A7-54UguKg", "qscUBtKxxMk"], "I'm the One|DJ Khaled ft. Justin Bieber, Quavo, Chance the Rapper & Lil Wayne": ["weeI1G46q0o", "158plNHX4vw", "DtCphp8M5Dg"], "XO Tour Llif3|Lil Uzi Vert": ["WrsFXgQk5UI", "VcyFfcJbyeM", "oJ-6Th-FG_A"], "Mask Off|Future": ["xvZqHgFz51I", "hGsnX_t1yKw", "B2RDwS9yNBE"], "Unforgettable|French Montana ft. Swae Lee": ["CTFtOOh47oo", "MIcIza4sqaM", "rtahocXhfXI"], "Rockstar|Post Malone ft. 21 Savage": ["UceaB4D0jpo", "yJZY2qKsdPo", "iNyx2wJxoBI"], "Look What You Made Me Do|Taylor Swift": ["3tmd-ClpJxA", "_k7hmkf2dvQ", "3K0RzZGpyds"], "Bodak Yellow|Cardi B": ["PEGccV-NOm8", "o1dZkg6-eOw", "Ld1rRAayAN4"], "Thunder|Imagine Dragons": ["fKopy74weus", "X6LTzDuuAvo", "GtEvysh1654"], "Perfect|Ed Sheeran": ["2Vv-BfVoq4g", "cNGjD0VG4R8", "62hmXzRBafE"], "Havana|Camila Cabello ft. Young Thug": ["BQ0mxQXmLsk", "HCjNJDNzw8Y", "egtD5GfAh58"], "God's Plan|Drake": ["xpVfcZ0ZcFM", "pPKx-fon1nY", "ScfgOVJiu_I"], "Meant to Be|Bebe Rexha & Florida Georgia Line": ["zDo0H8Fm7d0", "aZ8bJrZ4NmI", "j5YSOabmFgw"], "Havana|Camila Cabello": ["BQ0mxQXmLsk", "I3vks3Nblhw", "egtD5GfAh58"], "Psycho|Post Malone ft. Ty Dolla $ign": ["au2n7VVGv_c", "uhx8NjSsdY0", "thMKwS-7kB4"], "I Like It|Cardi B, Bad Bunny & J Balvin": ["xTlNMmZKwpA", "dK582pyCpdY", "3z92NeR7KWU"], "The Middle|Zedd, Maren Morris & Grey": ["M3mJkSqZbX4", "1aUhAOHqWf8", "Lj6Y6JCu-l4"], "In My Feelings|Drake": ["DRS_PpOrUZ4", "suz7pWi1mOs", "-Smq4jjrCIc"], "Nice for What|Drake": ["U9BwWKXjVaI", "ne0-Po3fSiw", "C9sHmrg4w8U"], "Girls Like You|Maroon 5 ft. Cardi B": ["aJOTlE1K90k", "GjiEdJoqZkM", "Mn4oIP1njVI"], "Lucid Dreams|Juice WRLD": ["mzB1VGEGcSU", "xZiMeaLRa84", "EBp341tSu_Q"], "Better Now|Post Malone": ["UYwF-jdcVjY", "nqggm9o2Z9k", "DqROgzyDe-o"], "This Is America|Childish Gambino": ["VYOjWnS4cMY", "Q6DlcfacMos", "9_LIP7qguYw"], "SICKO MODE|Travis Scott": ["6ONRf7h3Mdk", "f2YWfeFRZO0", "d-JBBNg8YKs"], "New Rules|Dua Lipa": ["k2qgadSvNyU", "Qs0VniZIs_o", "4E9rstlm5VY"], "Boo'd Up|Ella Mai": ["6YNZlXfW6Ho", "bppexIE1CFc", "TTmPzGjCeG4"], "Happier|Marshmello & Bastille": ["m7Bc3pLyij0", "RE87rQkXdNw", "7LU92tYJ3iU"], "Youngblood|5 Seconds of Summer": ["-RJSbO8UZVY", "1ncISVNNzZg", "Jqs5EaAaueA"], "Shallow|Lady Gaga & Bradley Cooper": ["bo_efYhYU2A", "JPJjwHAIny4", "SlWBJ7MTV8M"], "thank u, next|Ariana Grande": ["gl1aHhXnN1k", "EEhZAHZQyf4", "QUme0h-uPP4"], "Old Town Road|Lil Nas X ft. Billy Ray Cyrus": ["r7qovpFAGrQ", "w2Ov5jzm3j8", "7UGOIMoJtB4"], "Sunflower|Post Malone & Swae Lee": ["ApXoWvfEYVU", "Dghmoi7XZmc", "3E78T8h5EhA"], "Without Me|Halsey": ["ZAfAud_M_mg", "rQH8vrOBrPs", "ub_xtyP0C-U"], "bad guy|Billie Eilish": ["DyDfgMOUjCI", "4-TbQnONe_w", "vlxGlUvC604"], "Wow.|Post Malone": ["393C3pr2ioY", "K7KLL-crH2Q", "D0i23wZ0IeE"], "7 rings|Ariana Grande": ["QYh6mYIJG2Y", "D0ykb30g4s4", "uDAjINEp8H8"], "Talk|Khalid": ["hE2Ira-Cwxo", "qjL_-OFbk8I", "Y1QZOprK7PQ"], "Sucker|Jonas Brothers": ["CnAmeh0-E-U", "tdKmewyZPXE", "LfnzCsEzNSk"], "Señorita|Shawn Mendes & Camila Cabello": ["Pkh8UtuejGw", "dFp_b5DPIIo", "tcrTQUVkUe0"], "Truth Hurts|Lizzo": ["P00HMxdsVZI", "yC9FgvJKdko", "HhwTF97OyX8"], "Someone You Loved|Lewis Capaldi": ["zABLecsR5UE", "FGGo8LFmbjs", "_gg2yipMww4"], "Dancing with a Stranger|Sam Smith & Normani": ["av5JD1dfj_c", "o8lX-uRdIDs", "ahCCTVFnnwA"], "Panini|Lil Nas X": ["bXcSLI58-h8", "5nL2ThdeacI", "QfRKxXwqnWY"], "Circles|Post Malone": ["wXhTHyIgQ_U", "9gkRJONZPSA", "-3UivAAlcpQ"], "Memories|Maroon 5": ["SlPhMPnQ58k", "o2DXt11SMNI", "QQ6VxXjmCdQ"], "Dance Monkey|Tones and I": ["q0hyYWKXF0Q", "1__CAdTJ5JU", "d3_RzcZiuEo"], "Ransom|Lil Tecca": ["1XzY2ij_vL4", "0Cshm-BsiaU", "m-BSmtIPF5A"], "Lover|Taylor Swift": ["-BjZmE2gtdo", "tgVYh94QH8k", "b5Zay_Hd_7Q"], "Blinding Lights|The Weeknd": ["4NRXx6U8ABQ", "BwX8OS4cegU", "fHI8X4OXluQ"], "The Box|Roddy Ricch": ["UNZqm3dxd2w", "KPpouY3N6Vs", "4QGqFfhKWYo"], "Don't Start Now|Dua Lipa": ["oygrmJFKYZY", "8CLkVWB_Lj8", "YSoT3T58QFY"], "Rockstar|DaBaby ft. Roddy Ricch": ["mxFstYSbBmc", "4PDpVNKZgKg", "83xBPCw5hh4"], "Adore You|Harry Styles": ["VF-r5TtlT9w", "xzNliaWxdjM", "iquhBgM-Qv0"], "Life Is Good|Future ft. Drake": ["l0U7SxXHkPY", "bL9QxQIVPPQ", "ZBOoVj6IW3s"], "The Bones|Maren Morris": ["gvPMVKUI9go", "2WT18Uh0rWU", "Zmxfd3Z_wBA"], "Say So|Doja Cat": ["pok8H_KF1FA", "uAYG46w1SCA", "Amsbv8GlEBk"], "Savage (Remix)|Megan Thee Stallion ft. Beyoncé": ["lEIqjoO0-Bs", "vzN9_BVMjww", "3XJiirJIwXQ"], "WAP|Cardi B ft. Megan Thee Stallion": ["hsm4poTWjMs", "Wc5IbN4xw70", "aK6Km0cc4X8"], "Watermelon Sugar|Harry Styles": ["E07s5ZYygMg", "dZwffaluIgg", "7-x3uD5z1bQ"], "Roses (Imanbek Remix)|SAINt JHN": ["2zToEPpFEN8", "ele2DMU49Jk", "PMM-zuwIVS4"], "Dynamite|BTS": ["gdZLi9oWNZg", "kK29Q_LpVUw", "E3nWu1VgRJU"], "Mood|24kGoldn ft. iann dior": ["GrAchTdepsU", "0jSpCxmb2VQ", "eFxKHTqGgbQ"], "Savage Love|Jawsh 685 & Jason Derulo": ["gUci-tsiU4I", "fRrkXJu4OeE", "Jvcv8trEuao"], "Before You Go|Lewis Capaldi": ["Jtauh8GcxBY", "c-KFmp9MMmQ", "Ow7Zg2AUZks"], "Toosie Slide|Drake": ["xWggTb45brM", "x7IBEq9iOkc", "dGYxT1QReQs"], "Levitating|Dua Lipa": ["TUVcZfQe-Kw", "oJQlayyv8UA", "ovG2QwiObhk"], "Save Your Tears|The Weeknd & Ariana Grande": ["s37x2VSZrLw", "LIIDh-qI9oI", "gXXySBAyZVo"], "good 4 u|Olivia Rodrigo": ["gNi_6U5Pm_o", "tmIO0eSAXrw", "7yab-tkkH_Y"], "Kiss Me More|Doja Cat ft. SZA": ["0EVVKs6DQLo", "Ab6E2BsuLJ0", "1oMgxa32A7g"], "Leave the Door Open|Silk Sonic": ["adLGHcj_fmA", "mODc2nwKFbg", "yoWJfsk0gvk"], "drivers license|Olivia Rodrigo": ["ZmDBbnmKpqQ", "_Bjf-iExroI", "ttRz03c208g"], "MONTERO (Call Me by Your Name)|Lil Nas X": ["6swmTBVI83k", "nsXwi67WgOo", "2Q7C2CiXw4Q"], "Peaches|Justin Bieber ft. Daniel Caesar & Giveon": ["tQ0yjYUFKAE", "kGcoKuK08-c", "BydBU2pCkU8"], "Butter|BTS": ["WMweEpGlu_U", "DbXMjAYSa68", "mAv9olaNzr8"], "Stay|The Kid LAROI & Justin Bieber": ["kTJczUoc26U", "yWHrYNP6j4k", "ar4G0xF16oE"], "Heat Waves|Glass Animals": ["mRD0-GxqHVo", "rfTgO9rpqck", "d6F4B5KxRo8"], "Industry Baby|Lil Nas X & Jack Harlow": ["UTHLKHL_whs", "HCq1OcAEAm0", "VkBf-TzS_Is"], "Bad Habits|Ed Sheeran": ["orJSJGHjBLI", "ho1RzYneMtM", "z7DbZS6l6Vk"], "Astronaut in the Ocean|Masked Wolf": ["MEg-oqI9qmw", "Ju9xgdp89Jk", "kPJr7hlu1tI"], "deja vu|Olivia Rodrigo": ["cii6ruuycQA", "YnQwisL8BjU", "KAHPqG9TMng"], "Easy on Me|Adele": ["X-yIEMduRXk", "U3ASj1L6_sY", "YuxJ5a6Cg_k"], "Fancy Like|Walker Hayes": ["G_zuB-ogIBw", "KQ-XurHfOGM", "zX3IyFUM5xc"], "Beggin'|Måneskin": ["W2MpGCL8-9o", "Xg72z08aTXY", "Qdkt3I5-FG4"], "As It Was|Harry Styles": ["H5v3kku4y6Q", "Qfm6nfz1QNQ", "EsY5kRIBM8Y"], "Shivers|Ed Sheeran": ["Il0S8BoucSA", "Nnl-qn3vlLU", "z2_Lrg6rRks"], "First Class|Jack Harlow": ["yQBImEeXNZ4", "i5U513rgtWs", "lE4JBRSkT-o"], "Bad Habit|Steve Lacy": ["VF-FGf_ZZiI", "bU2EvRBUmxc", "Wd-pefPYXRk"], "Running Up That Hill|Kate Bush": ["wp43OdtAAkM", "qIskI2D_hy0", "2pdkKo-Cj5Y"], "About Damn Time|Lizzo": ["IXXxciRUMzE", "JsOVJ1PAC6s", "u4cUx9fMp1A"], "Wait for U|Future ft. Drake & Tems": ["rP09GUQFDFk", "Y2QpQP8wPG8", "KuqP-3wCEVk"], "Me Porto Bonito|Bad Bunny & Chencho Corleone": ["saGYMhApaH8", "OblNX5rGJJM", "HKFv5qJMbGs"], "Tití Me Preguntó|Bad Bunny": ["Cr8K88UcO0s", "qBUKfQRbzuk", "1ZJCDGUGc1o"], "Anti-Hero|Taylor Swift": ["b1kbLwvqugk", "ijXbkWzW1BQ", "jPt4A_S27Cs"], "Unholy|Sam Smith & Kim Petras": ["Uq9gPaIzbe8", "_fbq8RaKlxI", "3xfMZk7dsFs"], "BREAK MY SOUL|Beyoncé": ["yjki-9Pthh0", "m_Ib_5xsxPs", "iz1rIp1-b-Y"], "Late Night Talking|Harry Styles": ["4VaqA-5aQTM", "RwT77rlp2CE", "F2asWuyW3aE"], "We Don't Talk About Bruno|Encanto cast": ["YRpvIiz9G8A", "LZeiOwJT93w", "cAjlbGQ0QFU"], "Enemy|Imagine Dragons & JID": ["D9G1VOjN_84", "rwI_7tDAbUU", "VjjWgunjCTg"], "Cold Heart (PNAU Remix)|Elton John & Dua Lipa": ["qod03PVTLqk", "oGZ1PVwJyPQ", "IbxPoaTdrz0"], "Super Gremlin|Kodak Black": ["kiB9qk4gnt4", "AqdvXNDnUEc", "M7UZkh9iPh0"], "Last Night|Morgan Wallen": ["bUjPPBxbQrQ", "81HxBlmg7T0", "TyjgBxIVmEc"], "Flowers|Miley Cyrus": ["G7KNmW9a75Y", "fQemUin8g-I", "iawgB2CDCrw"], "Kill Bill|SZA": ["MSRcC626prw", "uP_iLS38Tdo", "SQnc1QibapQ"], "Creepin'|Metro Boomin, The Weeknd & 21 Savage": ["-UcFeTfm1oM", "61ymOWwOwuk", "6DWjiWEmxME"], "Calm Down|Rema & Selena Gomez": ["WcIcVapfqXw", "W50sgQV1pl0", "B-GqHBVVs34"], "Die for You|The Weeknd & Ariana Grande": ["YQ-qToZUybM", "_MQjVzZSLNw", "s37x2VSZrLw"], "Fast Car|Luke Combs": ["Fr7oYjnt3bM", "b4Zp75xe6tE", "vxV3tQcpZeg"], "Snooze|SZA": ["LDY_XyxBu8A", "Sv5yCzPCkv8", "CBx6e9cZlBQ"], "I'm Good (Blue)|David Guetta & Bebe Rexha": ["90RLzVUuXe4", "Y5dEp-nN6qQ", "kXhBKjDKF84"], "Ella Baila Sola|Eslabon Armado & Peso Pluma": ["lZiaYpD9ZrI", "jr6VS-KqaP0", "lSrLb_rERdI"], "Cruel Summer|Taylor Swift": ["JLJcHbYSlB8", "GrKQvyXpNgc", "ic8j13piAhQ"], "vampire|Olivia Rodrigo": ["RlPNh_PBZb4", "QXsZ4zeSvwo", "iJ9Ho-3oH5Y"], "Paint the Town Red|Doja Cat": ["m4_9TFeMfJE", "EiAMmYbr3vA", "7WRZviRMYXA"], "Rich Men North of Richmond|Oliver Anthony": ["sqSA-SY5Hro", "9Ug7udnfbcE", "KYXgxhyAiwk"], "Sprinter|Dave & Central Cee": ["pSY3i5XHHXo", "ThGpv7kv6Iw", "EOM4Of0KMMA"], "What Was I Made For?|Billie Eilish": ["cW8VLC9nnTo", "ZcQszUj4Nhc", "ML0zd8UAuq8"], "Boy's a Liar Pt. 2|PinkPantheress & Ice Spice": ["oftolPu9qp4", "e1dJoKCU4Pw", "0BBK85ilscA"], "Seven|Jung Kook ft. Latto": ["QU9c0053UAU", "1QYBiNRu1ok", "KjK32vDk7mA"], "Tattoo|Loreen": ["_IqI2bf9CCQ", "PcCD9n0ZYew", "zgRpICYAZnk"], "Lose Control|Teddy Swims": ["9gWIIIr2Asw", "QvvhiIevsX8", "FkOpwodhROI"], "A Bar Song (Tipsy)|Shaboozey": ["t7bQwwqW-Hc", "VQ0Sn4_LUcc", "wpJC6kVECXk"], "Beautiful Things|Benson Boone": ["Oa_RSwwpPaA", "qKOMEWKrvb4", "fCWvZisydrE"], "I Had Some Help|Post Malone ft. Morgan Wallen": ["4QIZE708gJ4", "8gjBzdG6ifM", "WmpK36DrD2E"], "Lovin on Me|Jack Harlow": ["Iq8h3GEe22o", "ipfMwqHWSS4", "h4pEsWZgKxk"], "Not Like Us|Kendrick Lamar": ["H58vbez_m4E", "3wkNLqetX0M", "U0HhKFBhVTA"], "Espresso|Sabrina Carpenter": ["eVli-tstM5E", "4h0a1NCeC14", "HsgqOpO20mU"], "Please Please Please|Sabrina Carpenter": ["cF1Na4AIecM", "dxWXJmsDHE8", "jDw6Dm5DQ-M"], "Too Sweet|Hozier": ["NTpbbQUBbuo", "aezstCBHOPQ", "HKtryoXkNs4"], "BIRDS OF A FEATHER|Billie Eilish": ["V9PVRfjEBTI", "geKxhmZL8ao", "d5gf9dXbPi0"], "Million Dollar Baby|Tommy Richman": ["Zf1d8SGuxfs", "WvTufYbZ2JA", "bUX8MDNQda4"], "Good Luck, Babe!|Chappell Roan": ["U_Lz_MG35hM", "1RKqOmSkGgM", "6ENzV125lWc"], "Texas Hold 'Em|Beyoncé": ["jCOX8dT9q8M", "238Z4YaAr1g", "0_T_0TkPl3w"], "Fortnight|Taylor Swift ft. Post Malone": ["q3zqJs7JUCQ", "V-iZOohyftg", "GSYhoWZwLyI"], "Stick Season|Noah Kahan": ["JKrDdsgXuso", "iWG6apzIWAk", "-UOAl1VxTko"], "Like That|Future, Metro Boomin & Kendrick Lamar": ["N9bKBAA22Go", "eb8zmNwMf1s", "3bS9CkeI0jY"], "Houdini|Dua Lipa": ["suAR1PYFNYA", "Jq-Mrc5WCtQ", "Zpzf6w87RDU"], "Taste|Sabrina Carpenter": ["KEG7b851Ric", "4Mk-6QK-Pqg", "szYsxSCy8UE"], "APT.|ROSÉ & Bruno Mars": ["ekr2nIex040", "i_SsnRdgitA", "Dw3JSLBNf04"], "Die with a Smile|Lady Gaga & Bruno Mars": ["kPa7bsKwL-c", "zgaCZOQCpp8", "85C_11Zm6fA"], "luther|Kendrick Lamar & SZA": ["sNY_2TEmzho", "l0wJqJT3gh8", "HfWLgELllZs"], "Ordinary|Alex Warren": ["u2ah9tWTkmk", "PP8IctW9aMw", "NaZznqme2hg"], "Golden|HUNTR/X (KPop Demon Hunters)": ["yebNIHKAC4A", "htk6MRjmcnQ", "8y-ViyUk7Dk"], "Manchild|Sabrina Carpenter": ["aSugSGCC12I", "TAZkHYyio-M", "7uEp74EuZSk"], "Pink Pony Club|Chappell Roan": ["GR3Liudev18", "wOycfs_VSuk", "i79Gly1ZM5w"], "Abracadabra|Lady Gaga": ["vBynw9Isr28", "lGHOHanjS-U", "H0y5RwcCJ0Q"], "Anxiety|Doechii": ["riCP9x31Kuk", "1EF0VOd3WGA", "akI91a9vtfk"], "Messy|Lola Young": ["k-k2_Liofy8", "AHI7JjJlpYo", "WdPgCpunyiQ"], "Just Keep Watching|Tate McRae": ["dpvQqmX6SUI", "HclsqV4jEUw", "kXhtQW61c2c"], "Sapphire|Ed Sheeran": ["JgDNFQ2RaLQ", "KOh4p_kf454", "NzWkopFJuSw"], "Soda Pop|Saja Boys (KPop Demon Hunters)": ["983bBbJx0Mk", "nqBxJhNUdhw", "fwKxuTqM-qs"], "DtMF|Bad Bunny": ["4X4uckVyk9o", "v9T_MGfzq7I", "w4JXwsSCgBc"], "Sports Car|Tate McRae": ["7InTkBxPtK4", "p-S_BaCYOsc", "xeDCmDge4ME"], "What I Want|Morgan Wallen ft. Tate McRae": ["hNrwlzBeFN8", "Y6jyPJ8QJK8", "2nN70U71iQ8"], "back to friends|sombr": ["c8zq4kAn_O0", "ZV4xkQjXpPg", "Pb6r6I1dmJA"], "Love Me Not|Ravyn Lenae": ["cswfR85D7jM", "eOgsU9Mfveg", "NB7WuqWzDhw"], "The Fate of Ophelia|Taylor Swift": ["ko70cExuzZM", "WNmsURkR2-w", "lZEf_izPCfY"], "Opalite|Taylor Swift": ["1FVF-9KQiPo", "DN0G0Lbj6os", "4FUIEcnvT04"], "Choosin' Texas|Ella Langley": ["nUsrYVxrDwI", "hLOheGDwD_0", "RUH5Pq2l_P0"], "Man I Need|Olivia Dean": ["oIv_Y2RPQ_A", "X3_UPdiJssM", "JGKgbmz_gcU"], "So Easy (To Fall in Love)|Olivia Dean": ["3sur4BmjQt8", "loCyhbe8IFs", "EhUXrKc9_gA"], "BAILE INoLVIDABLE|Bad Bunny": ["a1Femq4NPxs", "05GP-iSomVg", "cLy-OvtQ6Bo"], "Dracula|Tame Impala": ["xnP7qKxwzjg", "HWyzKmXquJk", "0UPDBODtxzw"], "Mutt|Leon Thomas": ["ejEzHE5ZMT8", "73EA5Bk6vsQ", "ueLrb3-oVpY"]};
+const YEARS = Object.keys(DATA).map(Number);
+const NOTES = { 2026: "2026 covers January to mid-2026 only, so it has 10 songs instead of 20." };
+const $ = id => document.getElementById(id);
+
+let year = 2012, query = "", queue = [], pos = -1, shuffle = false, player = null, ready = false, tryIdx = 0, pending = null, playing = false;
+let played = new Set(load());
+function load() { try { return JSON.parse(localStorage.getItem("hy-played") || "[]"); } catch (e) { return []; } }
+function save() { try { localStorage.setItem("hy-played", JSON.stringify([...played])); } catch (e) {} }
+const key = (y, i) => y + "-" + i;
+const split = s => s.split("|");
+
+function listRows() {
+  if (query) {
+    const q = query.toLowerCase(), out = [];
+    YEARS.forEach(y => DATA[y].forEach((s, i) => { if (s.toLowerCase().includes(q)) out.push([y, i]); }));
+    return out;
+  }
+  return DATA[year].map((_, i) => [year, i]);
+}
+
+function renderDial() {
+  const d = $("dial"); d.innerHTML = "";
+  YEARS.forEach(y => {
+    const b = document.createElement("button");
+    b.type = "button"; b.textContent = y;
+    b.setAttribute("aria-pressed", String(!query && y === year));
+    b.onclick = () => { query = ""; $("search").value = ""; year = y; render(); };
+    d.appendChild(b);
+  });
+}
+
+function render() {
+  renderDial();
+  const rows = listRows();
+  $("heading").textContent = query ? "Search results" : year;
+  $("count").textContent = rows.length + (rows.length === 1 ? " song" : " songs");
+  const note = !query && NOTES[year];
+  $("note").hidden = !note; $("note").textContent = note || "";
+  const ol = $("tracks"); ol.innerHTML = "";
+  if (!rows.length) { ol.innerHTML = '<li class="empty">No songs match that search. Try part of a title or an artist name.</li>'; return; }
+  const cur = queue[pos];
+  rows.forEach(([y, i], n) => {
+    const [title, artist] = split(DATA[y][i]);
+    const k = key(y, i), ids = VIDS[DATA[y][i]] || [];
+    const li = document.createElement("li");
+    const b = document.createElement("button");
+    b.type = "button";
+    b.className = "track" + (played.has(k) ? " played" : "") + (cur && key(...cur) === k ? " current" : "");
+    b.innerHTML = `<span class="num"></span><img class="thumb" alt="" loading="lazy"><span class="meta"><span class="title"></span><br><span class="artist"></span></span>`;
+    b.querySelector(".num").textContent = cur && key(...cur) === k && playing ? "♪" : played.has(k) ? "✓" : n + 1;
+    if (ids[0]) b.querySelector(".thumb").src = `https://i.ytimg.com/vi/${ids[0]}/mqdefault.jpg`;
+    b.querySelector(".title").textContent = title;
+    const a = b.querySelector(".artist");
+    if (query) { const t = document.createElement("span"); t.className = "yr"; t.textContent = y; a.appendChild(t); }
+    a.appendChild(document.createTextNode(artist));
+    b.setAttribute("aria-label", `Play ${title} by ${artist}`);
+    b.onclick = () => { queue = rows.slice(); pos = n; start(); };
+    li.appendChild(b); ol.appendChild(li);
+  });
+}
+
+function start() {
+  const [y, i] = queue[pos];
+  const s = DATA[y][i], [title, artist] = split(s);
+  tryIdx = 0;
+  $("nowLabel").textContent = "Now playing · " + y;
+  $("nowTitle").textContent = title;
+  $("nowArtist").textContent = artist;
+  $("msg").textContent = "";
+  played.add(key(y, i)); save();
+  load_video(s);
+  render();
+  if (matchMedia("(max-width: 860px)").matches) document.querySelector(".player").scrollIntoView({ block: "nearest" });
+}
+
+function load_video(s) {
+  const ids = VIDS[s] || [];
+  if (!ids[tryIdx]) { $("msg").textContent = "This song can't be played here, so skipping to the next one."; setTimeout(() => step(1), 1500); return; }
+  $("idle").hidden = true;
+  if (!ready) { pending = ids[tryIdx]; return; }
+  player.loadVideoById(ids[tryIdx]);
+}
+
+function step(dir) {
+  if (!queue.length) { queue = listRows(); pos = -1; }
+  if (shuffle && dir > 0) pos = Math.floor(Math.random() * queue.length);
+  else pos = (pos + dir + queue.length) % queue.length;
+  start();
+}
+
+window.onYouTubeIframeAPIReady = () => {
+  player = new YT.Player("yt", {
+    width: "100%", height: "100%",
+    playerVars: { playsinline: 1, rel: 0, modestbranding: 1 },
+    events: {
+      onReady: () => { ready = true; if (pending) { player.loadVideoById(pending); pending = null; } },
+      onStateChange: e => {
+        playing = e.data === YT.PlayerState.PLAYING;
+        $("toggle").textContent = playing ? "⏸ Pause" : "▶ Play";
+        if (e.data === YT.PlayerState.ENDED) step(1);
+        render();
+      },
+      onError: () => {
+        const s = DATA[queue[pos][0]][queue[pos][1]];
+        tryIdx++;
+        $("msg").textContent = "That video is blocked from playing on other sites. Trying another version…";
+        load_video(s);
+      }
+    }
+  });
+};
+
+$("toggle").onclick = () => {
+  if (pos < 0) { queue = listRows(); pos = 0; start(); return; }
+  if (!ready) return;
+  playing ? player.pauseVideo() : player.playVideo();
+};
+$("next").onclick = () => step(1);
+$("prev").onclick = () => step(-1);
+$("shuffle").onclick = e => { shuffle = !shuffle; e.currentTarget.setAttribute("aria-pressed", String(shuffle)); };
+$("search").oninput = e => { query = e.target.value.trim(); render(); };
+
+render();
+const tag = document.createElement("script");
+tag.src = "https://www.youtube.com/iframe_api";
+tag.onerror = () => { $("idle").textContent = "The YouTube player couldn't load. Check your internet connection and reload the page."; };
+document.head.appendChild(tag);
+</script>
+</body>
+</html>
