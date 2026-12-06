@@ -131,7 +131,6 @@ ol.tracks { list-style: none; margin: 0; padding: 0; }
 <div class="wrap">
   <header>
     <h1>Hit Years <span>2012–2026</span></h1>
-    <p class="sub">Pop and gospel hits from every year, played on the gramophone. Pick a song to set the record spinning. When it ends, the next record plays.</p>
   </header>
 
   <div class="layout">
@@ -144,10 +143,8 @@ ol.tracks { list-style: none; margin: 0; padding: 0; }
         <button class="hotspot record" id="recordBtn" type="button" aria-label="Play or pause the record"></button>
         <button class="hotspot crank" id="crankBtn" type="button" aria-label="Wind the crank to play or pause"></button>
       </div>
-      <p class="hint">Tap the record or the crank to play and pause</p>
 
       <div class="now">
-        <span class="label-t" id="nowLabel">Ready</span>
         <span class="t" id="nowTitle">Pick a record from the crate</span>
         <span class="a" id="nowArtist">Or press Start to play from the top</span>
       </div>
@@ -177,7 +174,6 @@ ol.tracks { list-style: none; margin: 0; padding: 0; }
         <h2 id="heading">2012</h2>
         <span class="count" id="count"></span>
       </div>
-      <p class="note" id="note" hidden></p>
       <ol class="tracks" id="tracks"></ol>
     </section>
   </div>
@@ -234,8 +230,6 @@ function render() {
   $("heading").textContent = query ? set.label + " · search results" : set.label + " · " + year;
   $("count").textContent = rows.length + (rows.length === 1 ? " song" : " songs");
   $("search").placeholder = "Search every year of " + set.label.toLowerCase() + " for a song or artist";
-  const note = !query && (set.notes[year] || set.notes.all);
-  $("note").hidden = !note; $("note").textContent = note || "";
   const ol = $("tracks"); ol.innerHTML = "";
   if (!rows.length) { ol.innerHTML = '<li class="empty">No songs match that search. Try part of a title or an artist name.</li>'; return; }
   const cur = queue[pos], curKey = cur ? key(...cur) : null;
@@ -280,8 +274,7 @@ function start() {
   const [g, y, i] = queue[pos];
   const s = song(g, y, i), [title, artist] = split(s), ids = VIDS[s] || [];
   tryIdx = 0;
-  $("nowLabel").textContent = "Now spinning · " + SETS[g].label + " " + y;
-  $("nowTitle").textContent = title;
+    $("nowTitle").textContent = title;
   $("nowArtist").textContent = artist;
   $("msg").textContent = "";
   $("tCur").textContent = "0:00"; $("tDur").textContent = "0:00"; $("seek").value = 0;
