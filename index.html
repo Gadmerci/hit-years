@@ -172,6 +172,10 @@ ol.tracks { list-style: none; margin: 0; padding: 0; }
 @media (prefers-reduced-motion: reduce) {
   .spin, .track.current .disc { animation-duration: 6s; }
 }
+
+[hidden] { display: none !important; }
+.track.yt-offer .num { color: var(--accent); }
+.track.yt-offer .disc { background: radial-gradient(circle, #c4302b 0 30%, transparent 31%), repeating-radial-gradient(circle, #1a1a1a 0 1px, #0d0d0d 1px 2.5px); }
 </style>
 </head>
 <body>
@@ -213,6 +217,7 @@ ol.tracks { list-style: none; margin: 0; padding: 0; }
       <div class="genre" role="group" aria-label="Choose a music style">
         <button type="button" data-g="pop" aria-pressed="true">Pop hits</button>
         <button type="button" data-g="gospel" aria-pressed="false">Gospel</button>
+    <button type="button" data-g="yt" aria-pressed="false">YouTube</button>
       </div>
       <nav class="dial" id="dial" aria-label="Choose a year"></nav>
       <input class="search" id="search" type="search" placeholder="Search for a song or artist" aria-label="Search songs">
@@ -243,12 +248,67 @@ let genre = "pop", year = 2012, query = "", queue = [], pos = -1, shuffle = fals
 let played = new Set(load());
 function load() { try { return JSON.parse(localStorage.getItem("hy-played") || "[]"); } catch (e) { return []; } }
 function save() { try { localStorage.setItem("hy-played", JSON.stringify([...played])); } catch (e) {} }
-const key = (g, y, i) => (g === "pop" ? "" : g + "-") + y + "-" + i;
+const key = (g, y, i) => g === "yt" ? ytKey(i) : (g === "pop" ? "" : g + "-") + y + "-" + i;
 const song = (g, y, i) => SETS[g].data[y][i];
 const split = s => s.split("|");
 const fmt = t => { t = Math.max(0, Math.floor(t || 0)); return Math.floor(t / 60) + ":" + String(t % 60).padStart(2, "0"); };
 
+/* ---------- YouTube search: find any song and play it on the gramophone ---------- */
+SETS.yt = { label: "YouTube", data: { 0: [] } };
+const ytSeen = {}; let ytRows = [], ytStatus = "idle", ytTimer = 0, ytToken = 0, ytLastQ = "";
+const ytKey = i => "yt-" + SETS.yt.data[0][i].split("|")[2];
+function ytClean(t, a) {
+  let title = (t || "").replace(/\s*[\(\[][^\)\]]*(official|video|audio|lyric|visuali[sz]er|\bhd\b|4k|\bmv\b|remaster)[^\)\]]*[\)\]]/gi, "").replace(/\s+/g, " ").trim();
+  let artist = (a || "").replace(/\s*-\s*Topic$/i, "").replace(/VEVO$/i, "").trim();
+  const m = title.match(/^(.+?)\s*[-–—]\s+(.+)$/);
+  if (m) { artist = m[1].trim(); title = m[2].trim(); }
+  return [title.replace(/\|/g, "/") || "Untitled", artist.replace(/\|/g, "/") || "YouTube"];
+}
+const ytGet = url => fetch(url, { signal: AbortSignal.timeout ? AbortSignal.timeout(9000) : undefined }).then(r => r.ok ? r.json() : Promise.reject(r.status));
+const YT_SOURCES = [
+  q => ytGet("https://api.piped.private.coffee/search?filter=videos&q=" + encodeURIComponent(q))
+    .then(j => (j.items || []).filter(x => x.type === "stream" && /v=[\w-]{11}/.test(x.url || "") && !x.isShort && x.duration > 0)
+      .map(x => ({ id: x.url.match(/v=([\w-]{11})/)[1], title: x.title, artist: x.uploaderName }))),
+  q => ytGet("https://invidious.f5.si/api/v1/search?type=video&q=" + encodeURIComponent(q))
+    .then(a => (Array.isArray(a) ? a : []).filter(x => x.videoId && x.lengthSeconds > 0)
+      .map(x => ({ id: x.videoId, title: x.title, artist: x.author })))
+];
+async function ytSearch(q) {
+  const t = ++ytToken; ytLastQ = q;
+  if (!q) { ytRows = []; ytStatus = "idle"; render(); return; }
+  ytStatus = "loading"; render();
+  let answered = false;
+  for (const src of YT_SOURCES) {
+    try {
+      const res = await src(q); if (t !== ytToken) return;
+      answered = true; if (!res.length) continue;
+      ytRows = res.slice(0, 25).map(r => {
+        if (ytSeen[r.id] == null) { const [ti, ar] = ytClean(r.title, r.artist), s = ti + "|" + ar + "|" + r.id; ytSeen[r.id] = SETS.yt.data[0].push(s) - 1; VIDS[s] = [r.id]; }
+        return ytSeen[r.id];
+      });
+      ytStatus = "done"; render(); return;
+    } catch (e) { if (t !== ytToken) return; }
+  }
+  ytRows = []; ytStatus = answered ? "none" : "fail"; render();
+}
+function ytGo(q) {
+  genre = "yt"; query = q; $("search").value = q; clearTimeout(ytTimer);
+  if (q !== ytLastQ || ytStatus === "fail" || ytStatus === "idle") ytSearch(q); else render();
+  $("search").focus();
+}
+function ytEmptyText() {
+  return { idle: "Type any song or artist above and press Enter to search YouTube.", loading: "Searching YouTube…",
+    none: "YouTube found nothing for that. Try other words.", fail: "YouTube search isn't answering right now. Try again in a minute." }[ytStatus] || "";
+}
+function ytOfferRow(ol, q) {
+  const li = document.createElement("li"), b = document.createElement("button"); b.type = "button"; b.className = "track yt-offer";
+  b.innerHTML = '<span class="num">▶</span><span class="disc"></span><span class="meta"><span class="title"></span><br><span class="artist">Find it on YouTube and play it here</span></span>';
+  b.querySelector(".title").textContent = "Search YouTube for “" + q + "”";
+  b.onclick = () => ytGo(q); li.appendChild(b); ol.appendChild(li);
+}
+
 function listRows() {
+  if (genre === "yt") return ytRows.map(i => ["yt", 0, i]);
   const data = SETS[genre].data;
   if (query) {
     const q = query.toLowerCase(), out = [];
@@ -259,7 +319,7 @@ function listRows() {
 }
 
 function renderDial() {
-  const d = $("dial"); d.innerHTML = "";
+  const d = $("dial"); d.innerHTML = ""; d.hidden = genre === "yt";
   YEARS.forEach(y => {
     const b = document.createElement("button");
     b.type = "button"; b.textContent = y;
@@ -273,11 +333,16 @@ function render() {
   document.querySelectorAll(".genre button").forEach(b => b.setAttribute("aria-pressed", String(b.dataset.g === genre)));
   renderDial();
   const rows = listRows(), set = SETS[genre];
-  $("heading").textContent = query ? set.label + " · search results" : set.label + " · " + year;
-  $("count").textContent = rows.length + (rows.length === 1 ? " song" : " songs");
-  $("search").placeholder = "Search every year of " + set.label.toLowerCase() + " for a song or artist";
+  const yt = genre === "yt";
+  $("heading").textContent = yt ? (ytLastQ ? "YouTube · “" + ytLastQ + "”" : "YouTube search") : query ? set.label + " · search results" : set.label + " · " + year;
+  $("count").textContent = yt && !rows.length ? "" : rows.length + (rows.length === 1 ? " song" : " songs");
+  $("search").placeholder = yt ? "Search any song on YouTube" : "Search every year of " + set.label.toLowerCase() + " for a song or artist";
   const ol = $("tracks"); ol.innerHTML = "";
-  if (!rows.length) { ol.innerHTML = '<li class="empty">No songs match that search. Try part of a title or an artist name.</li>'; return; }
+  if (!rows.length) {
+    const li = document.createElement("li"); li.className = "empty"; li.textContent = yt ? ytEmptyText() : "No songs here match that search."; ol.appendChild(li);
+    if (!yt && query) ytOfferRow(ol, query);
+    return;
+  }
   const cur = queue[pos], curKey = cur ? key(...cur) : null;
   rows.forEach(([g, y, i], n) => {
     const s = song(g, y, i), [title, artist] = split(s);
@@ -291,12 +356,13 @@ function render() {
     if (ids[0]) b.querySelector(".disc img").src = `https://i.ytimg.com/vi/${ids[0]}/mqdefault.jpg`;
     b.querySelector(".title").textContent = title;
     const a = b.querySelector(".artist");
-    if (query) { const t = document.createElement("span"); t.className = "yr"; t.textContent = y; a.appendChild(t); }
+    if (query && g !== "yt") { const t = document.createElement("span"); t.className = "yr"; t.textContent = y; a.appendChild(t); }
     a.appendChild(document.createTextNode(artist));
     b.setAttribute("aria-label", `Play ${title} by ${artist}`);
     b.onclick = () => { queue = rows.slice(); pos = n; start(); };
     li.appendChild(b); ol.appendChild(li);
   });
+  if (query && !yt) ytOfferRow(ol, query);
 }
 
 /* Gramophone visuals */
@@ -384,26 +450,29 @@ window.onYouTubeIframeAPIReady = () => {
 };
 
 function togglePlay() {
-  if (pos < 0) { queue = listRows(); pos = 0; start(); return; }
+  if (pos < 0) { queue = listRows(); if (!queue.length) { $("search").focus(); return; } pos = 0; start(); return; }
   if (!ready) return;
   if (playing) player.pauseVideo(); else { crackle(); player.playVideo(); }
 }
-function setGenre(g) { genre = g; query = ""; $("search").value = ""; render(); }
-document.querySelectorAll(".genre button").forEach(b => b.onclick = () => { history.replaceState(null, "", b.dataset.g === "pop" ? location.pathname : "#gospel"); setGenre(b.dataset.g); });
-window.addEventListener("hashchange", () => setGenre(location.hash === "#gospel" ? "gospel" : "pop"));
+const HASH = { pop: "", gospel: "#gospel", yt: "#youtube" };
+const fromHash = () => location.hash === "#gospel" ? "gospel" : location.hash === "#youtube" ? "yt" : "pop";
+function setGenre(g) { if (g === "yt") return ytGo(ytLastQ); genre = g; query = ""; $("search").value = ""; render(); }
+document.querySelectorAll(".genre button").forEach(b => b.onclick = () => { history.replaceState(null, "", HASH[b.dataset.g] || location.pathname); setGenre(b.dataset.g); });
+window.addEventListener("hashchange", () => setGenre(fromHash()));
 $("toggle").onclick = togglePlay;
 $("recordBtn").onclick = togglePlay;
 $("crankBtn").onclick = togglePlay;
 $("next").onclick = () => step(1);
 $("prev").onclick = () => step(-1);
 $("shuffle").onclick = e => { shuffle = !shuffle; e.currentTarget.setAttribute("aria-pressed", String(shuffle)); };
-$("search").oninput = e => { query = e.target.value.trim(); render(); };
+$("search").oninput = e => { query = e.target.value.trim(); if (genre === "yt") { clearTimeout(ytTimer); ytTimer = setTimeout(() => ytSearch(query), 700); } else render(); };
+$("search").onkeydown = e => { if (e.key !== "Enter") return; e.preventDefault(); if (genre === "yt") { clearTimeout(ytTimer); ytSearch(query); } else if (query && !listRows().length) ytGo(query); };
 $("volume").oninput = e => { paint(e.target); if (ready) player.setVolume(+e.target.value); };
 paint($("volume"));
 $("seek").oninput = e => { seeking = true; paint(e.target); if (ready && player.getDuration) $("tCur").textContent = fmt(e.target.value / 1000 * player.getDuration()); };
 $("seek").onchange = e => { if (ready && player.getDuration) player.seekTo(e.target.value / 1000 * player.getDuration(), true); seeking = false; };
 
-if (location.hash === "#gospel") genre = "gospel";
+genre = fromHash();
 render();
 const tag = document.createElement("script");
 tag.src = "https://www.youtube.com/iframe_api";
